@@ -2,6 +2,10 @@
 Changelog
 ^^^^^^^^^
 
+2.3.0 (2026-12-03)
+------------------
+* fix(cyclonedds): request an 8 MB socket receive buffer (#60)
+
 2.2.0 (2026-11-28)
 ------------------
 * feat: copy ros2 launch and ros2 run output to the host journal (#52)
