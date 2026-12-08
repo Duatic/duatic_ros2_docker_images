@@ -42,7 +42,8 @@
 # that bypassed the entrypoint entirely and has no sudoers drop-in. Better an unprivileged
 # shell than none.
 if command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
-    exec sudo -n duatic-exec /bin/bash "$@"
+    # -E keeps the container's env (RMW, ROS_DOMAIN_ID, HOME, ...); sudo still drops PYTHONPATH.
+    exec sudo -n -E PYTHONPATH="${PYTHONPATH:-}" duatic-exec /bin/bash "$@"
 else
     exec /bin/bash "$@"
 fi
