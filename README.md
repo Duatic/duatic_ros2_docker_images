@@ -15,7 +15,7 @@ Built for `linux/amd64` and `linux/arm64`.
 
 | Image | Contents |
 | --- | --- |
-| `ghcr.io/duatic/ros2-base` | `ros:<distro>-ros-base` + `ros-<distro>-desktop-full` (rviz, rqt, Gazebo) + build toolchain (colcon, vcs, ccache, CycloneDDS) + a global pip venv + vendored colcon mixins + `duatic-rosdep-install` / `duatic-install-extra-deps` for installing a workspace's dependencies at build time. |
+| `ghcr.io/duatic/ros2-base` | `ros:<distro>-ros-base` + `ros-<distro>-desktop-full` (rviz, rqt, Gazebo) + build toolchain (colcon, vcs, ccache, CycloneDDS, Zenoh) + a global pip venv + vendored colcon mixins + `duatic-rosdep-install` / `duatic-install-extra-deps` for installing a workspace's dependencies at build time. |
 | `ghcr.io/duatic/ros2-dev` | `ros2-base` + developer tooling (gdb, clangd, clang-format, pre-commit, plotjuggler, rqt monitors, ...) + shell setup + an entrypoint that runs as the host user. |
 
 Distros: `humble`, `jazzy`, `kilted`, `lyrical`, `rolling`.
@@ -60,6 +60,15 @@ DDS defaults to CycloneDDS on loopback (`/etc/cyclonedds.xml`). Set `CYCLONEDDS_
 `CYCLONEDDS_PEER` to use another interface.
 It requests an 8 MB socket receive buffer, which the host's `net.core.rmem_max` caps. Raise that
 on hosts that receive large messages, such as camera images.
+
+Zenoh (`rmw_zenoh_cpp`) is installed too: set `RMW_IMPLEMENTATION=rmw_zenoh_cpp` on the container
+to use it. Zenoh and DDS nodes never see each other, so every node on one ROS graph has to use the
+same middleware. Zenoh nodes find each other through a router on `localhost:7447` and without one
+see only themselves, so run one router per host on the host network, for example
+`ros2 run rmw_zenoh_cpp rmw_zenohd`. `ROS_DOMAIN_ID` still separates graphs on a shared router;
+`ROS_AUTOMATIC_DISCOVERY_RANGE` and `ROS_STATIC_PEERS` have no effect. `ZENOH_CONFIG_OVERRIDE`
+reaches every node, so it must not set `connect/endpoints`: that replaces their link to the local
+router.
 
 #### Python packages
 

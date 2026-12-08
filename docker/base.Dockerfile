@@ -73,7 +73,7 @@ RUN echo "cachebust: ${CACHEBUST}" && \
     ros-$ROS_DISTRO-desktop-full \
     git git-lfs wget ca-certificates ccache build-essential python3-pip python3-venv \
     python3-vcs2l python3-colcon-common-extensions python3-colcon-mixin \
-    ros-$ROS_DISTRO-rmw-cyclonedds-cpp \
+    ros-$ROS_DISTRO-rmw-cyclonedds-cpp ros-$ROS_DISTRO-rmw-zenoh-cpp \
     && apt-get clean && rm -rf /var/lib/apt/lists/*
 
 # Pins numpy to the apt version the ROS C extensions are built against, for every pip install.
