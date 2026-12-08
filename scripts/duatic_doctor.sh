@@ -23,7 +23,7 @@
 # POSSIBILITY OF SUCH DAMAGE.
 
 # duatic-doctor — one-command diagnosis for the dev container: capabilities, groups,
-# device access, the prebuilt underlay, DDS config, and any dependency that failed to
+# device access, the prebuilt underlay, the ROS middleware, and any dependency that failed to
 # resolve when this image was built. Point developers here first for "gamepad doesn't
 # work", "EtherCAT says no socket connection", or "why is my container missing X" — this is
 # the single place all of that gets checked instead of re-deriving it from the README.
@@ -94,11 +94,24 @@ else
 fi
 
 echo ""
-echo "=== ROS / DDS ==="
+echo "=== ROS middleware ==="
 _info "RMW_IMPLEMENTATION: ${RMW_IMPLEMENTATION:-<unset>}"
-_info "CYCLONEDDS_URI:     ${CYCLONEDDS_URI:-<unset>}"
-_info "CYCLONEDDS_IFACE:   ${CYCLONEDDS_IFACE:-lo (default)}"
 _info "ROS_DOMAIN_ID:      ${ROS_DOMAIN_ID:-<unset>}"
+if [ "${RMW_IMPLEMENTATION:-}" = "rmw_zenoh_cpp" ]; then
+    _info "ZENOH_CONFIG_OVERRIDE: ${ZENOH_CONFIG_OVERRIDE:-<unset>}"
+    if [[ "${ZENOH_CONFIG_OVERRIDE:-}" == *"scouting/multicast/enabled=true"* ]]; then
+        _ok "peer mode: nodes discover each other by multicast, no router needed"
+    elif (exec 3<>/dev/tcp/localhost/7447) 2>/dev/null; then
+        _ok "a Zenoh router answers on localhost:7447"
+    else
+        _bad "no Zenoh router on localhost:7447, so nodes only see themselves. Run one per host on the host network, e.g. ros2 run rmw_zenoh_cpp rmw_zenohd"
+    fi
+    [[ "${ZENOH_CONFIG_OVERRIDE:-}" == *"connect/endpoints"* ]] &&
+        _warn "ZENOH_CONFIG_OVERRIDE sets connect/endpoints for every node, which replaces their link to the local router"
+else
+    _info "CYCLONEDDS_URI:     ${CYCLONEDDS_URI:-<unset>}"
+    _info "CYCLONEDDS_IFACE:   ${CYCLONEDDS_IFACE:-lo (default)}"
+fi
 
 echo ""
 echo "=== Dependency resolution (recorded when this image was built) ==="

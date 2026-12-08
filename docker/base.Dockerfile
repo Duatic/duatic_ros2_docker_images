@@ -145,7 +145,7 @@ RUN rm -f /etc/apt/apt.conf.d/docker-clean && \
     echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' >/etc/apt/apt.conf.d/keep-cache
 
 # duatic-deps installs a workspace's declared dependencies into the running container;
-# duatic-doctor diagnoses capabilities, groups, devices, DDS and unresolved deps.
+# duatic-doctor diagnoses capabilities, groups, devices, ROS middleware and unresolved deps.
 COPY --chmod=755 scripts/duatic_deps.sh /usr/local/bin/duatic-deps
 COPY --chmod=755 scripts/duatic_doctor.sh /usr/local/bin/duatic-doctor
 
