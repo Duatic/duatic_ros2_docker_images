@@ -39,10 +39,10 @@ ARG ROS_DISTRO=jazzy
 
 # One literal FROM per distro, pinned by digest so Dependabot can bump them.
 FROM docker.io/library/ros:humble-ros-base@sha256:a18afd4a42ad603579d03b9012385dfeaf2e848423f0a6c41699766e7849c86c AS ros-humble
-FROM docker.io/library/ros:jazzy-ros-base@sha256:5147d3ae250ce754afd399f6bfec15b33dd4e473ca357e30432a3182031bfad6 AS ros-jazzy
-FROM docker.io/library/ros:kilted-ros-base@sha256:8141e08c233f76e0f047e166c1394b0eeeedcd894e5f6fc27008ed61e1643f66 AS ros-kilted
-FROM docker.io/library/ros:lyrical-ros-base@sha256:c69a7a39142b0a19c8cc5e80a35e9087e2ae46080dfa0a59961ff72287fdc5f6 AS ros-lyrical
-FROM docker.io/library/ros:rolling-ros-base@sha256:50c2d0ace849ef6f978c3395ad94f026c4c37e389c713ab714b99385982363c9 AS ros-rolling
+FROM docker.io/library/ros:jazzy-ros-base@sha256:c7f97b40c5f31c00622bad14535a1fda6cc4d650f3c4c1b21e898cb68e68f75c AS ros-jazzy
+FROM docker.io/library/ros:kilted-ros-base@sha256:25f70fee3c39a09385cdd25d9007ec14445609f943a73cf72b95000fbb7325f1 AS ros-kilted
+FROM docker.io/library/ros:lyrical-ros-base@sha256:2c189bf7c3778598c7e3146caaad8a5bef6c68a35994656ba1374248e8bab65f AS ros-lyrical
+FROM docker.io/library/ros:rolling-ros-base@sha256:302c8389cf66783fd1d00e66ee0a32b69d45a04efcfe25663c6b5f2845b3a7d4 AS ros-rolling
 
 ############################
 # base: ROS desktop-full + build toolchain + colcon mixins.
