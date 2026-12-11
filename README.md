@@ -362,3 +362,8 @@ See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 BSD-3-Clause, see [LICENSE](LICENSE). The vendored colcon mixins are CC0-1.0, from
 [colcon/colcon-mixin-repository](https://github.com/colcon/colcon-mixin-repository).
+
+---
+
+EtherCAT® is a registered trademark and patented technology, licensed by Beckhoff Automation GmbH,
+Germany.
