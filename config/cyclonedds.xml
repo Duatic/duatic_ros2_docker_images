@@ -2,7 +2,8 @@
 <CycloneDDS>
   <Domain>
     <General>
-      <AllowMulticast>true</AllowMulticast>
+      <!-- Multicast for discovery only: multicast data reaches every participant on the host, subscribed or not -->
+      <AllowMulticast>spdp</AllowMulticast>
       <Interfaces>
         <NetworkInterface name="${CYCLONEDDS_IFACE:-lo}"/>
       </Interfaces>
