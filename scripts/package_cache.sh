@@ -26,7 +26,7 @@ if [[ ! -s "$SECRET" ]]; then
 fi
 
 # Read the secret as data, never source it.
-while IFS='=' read -r key value; do
+while IFS='=' read -r key value || [[ -n "$key" ]]; do
     case "$key" in
         APT_PROXY) apt_proxy="$value" ;;
         PIP_INDEX_URL | PIP_TRUSTED_HOST) export "$key=$value" ;;
@@ -37,6 +37,6 @@ cleanup() { rm -f "$APT_CONF"; }
 trap cleanup EXIT
 
 if [[ -n "${apt_proxy:-}" ]]; then
-    printf 'Acquire::http::Proxy "%s";\nAcquire::https::Proxy "%s";\n' "$apt_proxy" "$apt_proxy" >"$APT_CONF"
+    printf 'Acquire::http::Proxy "%s";\n' "$apt_proxy" >"$APT_CONF"
 fi
 "$@"

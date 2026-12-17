@@ -334,7 +334,9 @@ hostnames in `$DUATIC_CACHE_HOSTS` (space separated, unset disables), takes the 
 on apt-cacher-ng's port 3142 and devpi's port 3141, and hands the endpoints to the build as the
 `PACKAGE_CACHE` secret. [`scripts/package_cache.sh`](scripts/package_cache.sh), installed as
 `duatic-with-package-cache`, applies them to the apt and pip calls in `ci` and `dev` for the
-length of one `RUN`. Without a reachable cache the build downloads directly. The secret is not
+length of one `RUN`. Without a reachable cache the build downloads directly. Only plain http apt sources go through the
+cache, https sources download directly. The probe checks that both ports accept connections, so a
+cache server that cannot reach its own upstream fails the build instead of falling back. The secret is not
 part of the layer cache key, so builds with and without the cache share layers, and no image
 keeps the proxy config.
 
