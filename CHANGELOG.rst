@@ -2,6 +2,12 @@
 Changelog
 ^^^^^^^^^
 
+2.4.0 (2026-12-17)
+------------------
+* feat(middleware): add rmw_zenoh_cpp as an opt-in middleware (#63)
+* fix(cyclonedds): use multicast for discovery only (#66)
+* fix(deps): bump library/ros from `a18afd4` to `a18afd4` in /docker (#64)
+
 2.3.0 (2026-12-03)
 ------------------
 * fix(cyclonedds): request an 8 MB socket receive buffer (#60)
