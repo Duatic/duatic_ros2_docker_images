@@ -233,7 +233,29 @@ resolve_token() {
     fi
 }
 
+# Offer the Duatic package cache (apt on 3142, pip/devpi on 3141) to the image build as the
+# PACKAGE_CACHE build secret, appended to SECRET_ARG. Nothing is added when no cache answers,
+# and apt and pip then download directly. DUATIC_CACHE_HOSTS lists hostnames to try in order;
+# the runners set it, and unset or empty disables the cache. The IP is passed on because the
+# build container may not resolve office hostnames.
+resolve_package_cache() {
+    local host ip
+    for host in ${DUATIC_CACHE_HOSTS:-}; do
+        ip=$(getent ahostsv4 "$host" 2>/dev/null | awk 'NR==1 {print $1}')
+        [[ -n "$ip" ]] || continue
+        timeout 2 bash -c ">/dev/tcp/${ip}/3142" 2>/dev/null || continue
+        timeout 2 bash -c ">/dev/tcp/${ip}/3141" 2>/dev/null || continue
+        PACKAGE_CACHE_ENV=$(printf 'APT_PROXY=http://%s:3142\nPIP_INDEX_URL=http://%s:3141/root/pypi/+simple/\nPIP_TRUSTED_HOST=%s\n' "$ip" "$ip" "$ip")
+        export PACKAGE_CACHE_ENV
+        SECRET_ARG+=(--secret "id=PACKAGE_CACHE,env=PACKAGE_CACHE_ENV")
+        echo ">>> Package cache ${host} (${ip}) active for apt and pip."
+        return 0
+    done
+    echo ">>> No package cache configured or reachable; apt and pip download directly."
+}
+
 resolve_token
+resolve_package_cache
 
 # Passed identically to ensure_workspace_build/build_dev/build_runtime below (like
 # CACHEBUST) so their build-args match and BuildKit's cache actually hits across the

@@ -154,15 +154,17 @@ COPY --chmod=755 scripts/github_auth.sh /usr/local/bin/duatic-with-github-auth
 # builds on.
 COPY --chmod=755 scripts/duatic_deps.sh /usr/local/bin/duatic-deps
 COPY --chmod=755 scripts/rosdep_install.sh /usr/local/bin/duatic-rosdep-install
+COPY --chmod=755 scripts/package_cache.sh /usr/local/bin/duatic-with-package-cache
 
 # Resolve deps. The manifests serve only this; the compile below sees exactly fetch's sources.
 COPY --from=manifests /src/ ${DUATIC_WS}/src/
 RUN --mount=type=secret,id=GIT_AUTH_TOKEN \
+    --mount=type=secret,id=PACKAGE_CACHE \
     echo "cachebust: ${CACHEBUST}" && \
-    apt-get update && \
-    apt-get upgrade -y && \
-    duatic-rosdep-install src "$ROS_DISTRO" && \
-    duatic-with-github-auth duatic-install-extra-deps src --lenient && \
+    duatic-with-package-cache apt-get update && \
+    duatic-with-package-cache apt-get upgrade -y && \
+    duatic-with-package-cache duatic-rosdep-install src "$ROS_DISTRO" && \
+    duatic-with-github-auth duatic-with-package-cache duatic-install-extra-deps src --lenient && \
     apt-get clean && rm -rf /var/lib/apt/lists/* src
 
 # Colcon build, keeping only the compiled install/. The sources are bind-mounted so no layer
@@ -248,17 +250,19 @@ COPY --from=lock /sources.lock.repos /sources.repos /etc/duatic/
 COPY --chmod=755 scripts/github_auth.sh /usr/local/bin/duatic-with-github-auth
 # This factory's duatic-rosdep-install, as in ci.
 COPY --chmod=755 scripts/rosdep_install.sh /usr/local/bin/duatic-rosdep-install
+COPY --chmod=755 scripts/package_cache.sh /usr/local/bin/duatic-with-package-cache
 
 # Resolve deps: the same manifests workspace resolved, so the underlay's libraries are present.
 # LENIENT: a missing dependency is recorded in /etc/duatic/unresolved-{rosdep,deps}.txt.
 # The deps stamp is written only for a complete install, so duatic-deps --if-changed retries the rest.
 COPY --from=manifests /src/ ${ROS_WS}/src/
 RUN --mount=type=secret,id=GIT_AUTH_TOKEN \
+    --mount=type=secret,id=PACKAGE_CACHE \
     echo "cachebust: ${CACHEBUST}" && \
-    apt-get update && \
-    apt-get upgrade -y && \
-    duatic-rosdep-install src "$ROS_DISTRO" && \
-    duatic-with-github-auth duatic-install-extra-deps src --lenient && \
+    duatic-with-package-cache apt-get update && \
+    duatic-with-package-cache apt-get upgrade -y && \
+    duatic-with-package-cache duatic-rosdep-install src "$ROS_DISTRO" && \
+    duatic-with-github-auth duatic-with-package-cache duatic-install-extra-deps src --lenient && \
     { [ -s /etc/duatic/unresolved-rosdep.txt ] || [ -s /etc/duatic/unresolved-deps.txt ] || \
       duatic-deps --list src > /etc/duatic/deps.stamp; } && \
     rm -rf ~/.config/ros.org/rqt_gui* && \

@@ -329,6 +329,15 @@ mirrors. When `$HOSTIP` (the node IP, from the Kubernetes downward API) is set,
 builds on a `docker-container` builder that pulls `docker.io` and `ghcr.io` through those
 mirrors. Without `$HOSTIP`, pulls go direct.
 
+The runners can also offer a package cache for apt and pip. `build_workspace.sh` tries the
+hostnames in `$DUATIC_CACHE_HOSTS` (space separated, unset disables), takes the first that answers
+on apt-cacher-ng's port 3142 and devpi's port 3141, and hands the endpoints to the build as the
+`PACKAGE_CACHE` secret. [`scripts/package_cache.sh`](scripts/package_cache.sh), installed as
+`duatic-with-package-cache`, applies them to the apt and pip calls in `ci` and `dev` for the
+length of one `RUN`. Without a reachable cache the build downloads directly. The secret is not
+part of the layer cache key, so builds with and without the cache share layers, and no image
+keeps the proxy config.
+
 `dev` and `runtime` reach the `workspace` stage by name through the shared BuildKit cache, so
 every `build_workspace.sh` invocation must pass identical build args to it; see
 `ensure_workspace_build()`.
