@@ -26,8 +26,8 @@
 #
 # Installed to /etc/profile.d/ (read by login shells) AND sourced from /etc/bash.bashrc
 # (read by interactive non-login shells, e.g. `docker exec -it <container> bash`). A login shell reaches it both ways, hence the guard
-# below. The guard is deliberately NOT exported: `cb` ends with `exec bash`, and that fresh
-# process must source this again.
+# below. The guard is deliberately NOT exported: in an interactive shell `cb` ends with
+# `exec bash`, and that fresh process must source this again.
 [ -n "${_DUATIC_ROS_ENV_SOURCED:-}" ] && return 0
 _DUATIC_ROS_ENV_SOURCED=1
 
