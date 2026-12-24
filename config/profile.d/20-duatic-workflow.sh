@@ -129,8 +129,13 @@ cb() {
     #   so it reads the new compile_commands.json
     pkill clangd || true
 
-    # Replace the shell so the freshly built install/ is picked up cleanly.
-    exec bash
+    # Pick up the freshly built install/. An interactive shell is replaced, which gives the
+    # cleanest environment. Any other shell must survive: replacing it would drop the rest of
+    # the caller's command (`cb && colcon test ...`) and leave a bash waiting on stdin.
+    case $- in
+        *i*) exec bash ;;
+    esac
+    duatic_source_ros_env
 }
 
 cc() {
