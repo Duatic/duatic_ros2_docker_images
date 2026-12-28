@@ -116,11 +116,10 @@ cb() {
         status=$?
     fi
 
-    history -a
+    # Pick up what was built, so that a partially built workspace is usable too.
+    duatic_source_ros_env
 
     if [ "$status" -ne 0 ]; then
-        # Refresh the environment so a partially-built workspace is still usable.
-        duatic_source_ros_env
         echo "Build failed (exit ${status})."
         return "$status"
     fi
@@ -128,9 +127,6 @@ cb() {
     # Trigger a restart of clangd (via VSCode extension)
     #   so it reads the new compile_commands.json
     pkill clangd || true
-
-    # Replace the shell so the freshly built install/ is picked up cleanly.
-    exec bash
 }
 
 cc() {
