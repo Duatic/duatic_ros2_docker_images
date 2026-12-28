@@ -116,11 +116,10 @@ cb() {
         status=$?
     fi
 
-    history -a
+    # Pick up what was built, so that a partially built workspace is usable too.
+    duatic_source_ros_env
 
     if [ "$status" -ne 0 ]; then
-        # Refresh the environment so a partially-built workspace is still usable.
-        duatic_source_ros_env
         echo "Build failed (exit ${status})."
         return "$status"
     fi
@@ -128,14 +127,6 @@ cb() {
     # Trigger a restart of clangd (via VSCode extension)
     #   so it reads the new compile_commands.json
     pkill clangd || true
-
-    # Pick up the freshly built install/. An interactive shell is replaced, which gives the
-    # cleanest environment. Any other shell must survive: replacing it would drop the rest of
-    # the caller's command (`cb && colcon test ...`) and leave a bash waiting on stdin.
-    case $- in
-        *i*) exec bash ;;
-    esac
-    duatic_source_ros_env
 }
 
 cc() {
