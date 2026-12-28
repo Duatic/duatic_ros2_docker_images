@@ -54,6 +54,8 @@ manifests repeat LOCK_FILE.
 
 import argparse
 import os
+import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -68,6 +70,15 @@ UNUSED = "unused_packages.txt"
 # Tries per git command that reaches the network, and the wait before the first retry, in seconds.
 NETWORK_ATTEMPTS = 3
 RETRY_DELAY_S = 5
+MISMATCHED_OBJECT_FORMAT = re.compile(r"mismatched algorithms: client \w+; server (\w+)")
+
+
+class ObjectFormatMismatch(Exception):
+    """The remote repository uses another object format than the scratch repository."""
+
+    def __init__(self, server_format: str):
+        super().__init__(server_format)
+        self.server_format = server_format
 
 
 def normalized_url(url):
@@ -148,30 +159,47 @@ def resolve(url, version, lists):
             :param attempts: how many times to run the command before giving up.
             :returns: git's stdout.
             :raises SystemExit: when the last attempt fails, with that attempt's stderr.
+            :raises ObjectFormatMismatch: at once, when the remote has another object format.
             """
             for attempt in range(1, attempts + 1):
                 r = subprocess.run(["git", *args], cwd=tmp, capture_output=True, text=True)
                 if not r.returncode:
                     return r.stdout
+                mismatch = MISMATCHED_OBJECT_FORMAT.search(r.stderr)
+                if mismatch:
+                    raise ObjectFormatMismatch(mismatch.group(1))
                 if attempt < attempts:
                     print(f"{url}@{version}: git {args[0]} failed, retrying", file=sys.stderr)
                     time.sleep(attempt * RETRY_DELAY_S)
             raise SystemExit(f'{url}@{version}: git {" ".join(args)}: {r.stderr.strip()}')
 
-        git("init", "-q")
-        git("remote", "add", "origin", url)
-        git("config", "remote.origin.promisor", "true")
-        git("config", "remote.origin.partialclonefilter", "blob:none")
-        git(
-            "fetch",
-            "-q",
-            "--depth",
-            "1",
-            "--filter=blob:none",
-            "origin",
-            version,
-            attempts=NETWORK_ATTEMPTS,
-        )
+        def init(object_format: str) -> None:
+            """Start the scratch repository in an object format, SHA-1 or SHA-256."""
+            shutil.rmtree(os.path.join(tmp, ".git"), ignore_errors=True)
+            git("init", "-q", f"--object-format={object_format}")
+            git("remote", "add", "origin", url)
+            git("config", "remote.origin.promisor", "true")
+            git("config", "remote.origin.partialclonefilter", "blob:none")
+
+        def fetch_version() -> None:
+            git(
+                "fetch",
+                "-q",
+                "--depth",
+                "1",
+                "--filter=blob:none",
+                "origin",
+                version,
+                attempts=NETWORK_ATTEMPTS,
+            )
+
+        init("sha1")
+        try:
+            fetch_version()
+        except ObjectFormatMismatch as mismatch:
+            # A repository fetches only from one of its own object format
+            init(mismatch.server_format)
+            fetch_version()
         commit = git("rev-parse", "FETCH_HEAD").strip()
         # ls-tree reads the fetched trees locally; only the blobs wanted below reach the network.
         listing = git("ls-tree", "-r", "-z", "FETCH_HEAD").split("\0")[:-1]
