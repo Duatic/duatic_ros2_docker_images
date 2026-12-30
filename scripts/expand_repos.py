@@ -54,7 +54,6 @@ manifests repeat LOCK_FILE.
 
 import argparse
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -70,15 +69,6 @@ UNUSED = "unused_packages.txt"
 # Tries per git command that reaches the network, and the wait before the first retry, in seconds.
 NETWORK_ATTEMPTS = 3
 RETRY_DELAY_S = 5
-MISMATCHED_OBJECT_FORMAT = re.compile(r"mismatched algorithms: client \w+; server (\w+)")
-
-
-class ObjectFormatMismatch(Exception):
-    """The remote repository uses another object format than the scratch repository."""
-
-    def __init__(self, server_format: str):
-        super().__init__(server_format)
-        self.server_format = server_format
 
 
 def normalized_url(url):
@@ -159,15 +149,11 @@ def resolve(url, version, lists):
             :param attempts: how many times to run the command before giving up.
             :returns: git's stdout.
             :raises SystemExit: when the last attempt fails, with that attempt's stderr.
-            :raises ObjectFormatMismatch: at once, when the remote has another object format.
             """
             for attempt in range(1, attempts + 1):
                 r = subprocess.run(["git", *args], cwd=tmp, capture_output=True, text=True)
                 if not r.returncode:
                     return r.stdout
-                mismatch = MISMATCHED_OBJECT_FORMAT.search(r.stderr)
-                if mismatch:
-                    raise ObjectFormatMismatch(mismatch.group(1))
                 if attempt < attempts:
                     print(f"{url}@{version}: git {args[0]} failed, retrying", file=sys.stderr)
                     time.sleep(attempt * RETRY_DELAY_S)
