@@ -54,6 +54,7 @@ manifests repeat LOCK_FILE.
 
 import argparse
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -158,20 +159,29 @@ def resolve(url, version, lists):
                     time.sleep(attempt * RETRY_DELAY_S)
             raise SystemExit(f'{url}@{version}: git {" ".join(args)}: {r.stderr.strip()}')
 
-        git("init", "-q")
-        git("remote", "add", "origin", url)
-        git("config", "remote.origin.promisor", "true")
-        git("config", "remote.origin.partialclonefilter", "blob:none")
-        git(
-            "fetch",
-            "-q",
-            "--depth",
-            "1",
-            "--filter=blob:none",
-            "origin",
-            version,
-            attempts=NETWORK_ATTEMPTS,
-        )
+        def init(object_format: str) -> None:
+            """Start the scratch repository in an object format, SHA-1 or SHA-256."""
+            shutil.rmtree(os.path.join(tmp, ".git"), ignore_errors=True)
+            git("init", "-q", f"--object-format={object_format}")
+            git("remote", "add", "origin", url)
+            git("config", "remote.origin.promisor", "true")
+            git("config", "remote.origin.partialclonefilter", "blob:none")
+
+        def fetch_version() -> None:
+            git(
+                "fetch",
+                "-q",
+                "--depth",
+                "1",
+                "--filter=blob:none",
+                "origin",
+                version,
+                attempts=NETWORK_ATTEMPTS,
+            )
+
+        head = git("ls-remote", url, "HEAD", attempts=NETWORK_ATTEMPTS)
+        init("sha256" if len(head.split("\t")[0]) == 64 else "sha1")
+        fetch_version()
         commit = git("rev-parse", "FETCH_HEAD").strip()
         # ls-tree reads the fetched trees locally; only the blobs wanted below reach the network.
         listing = git("ls-tree", "-r", "-z", "FETCH_HEAD").split("\0")[:-1]
