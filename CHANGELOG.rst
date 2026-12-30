@@ -2,6 +2,13 @@
 Changelog
 ^^^^^^^^^
 
+2.5.0 (2026-12-30)
+------------------
+* feat(build): use a package cache for apt and pip when one is reachable (#68)
+* fix(scripts): resolve repositories that use SHA-256 object names (#71)
+* fix(shell): stop cb from replacing the shell (#69)
+* fix(deps): bump library/ros from `a18afd4` to `c9216ad` in /docker (#70)
+
 2.4.0 (2026-12-17)
 ------------------
 * feat(middleware): add rmw_zenoh_cpp as an opt-in middleware (#63)
