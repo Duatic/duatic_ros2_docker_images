@@ -193,13 +193,9 @@ def resolve(url, version, lists):
                 attempts=NETWORK_ATTEMPTS,
             )
 
-        init("sha1")
-        try:
-            fetch_version()
-        except ObjectFormatMismatch as mismatch:
-            # A repository fetches only from one of its own object format
-            init(mismatch.server_format)
-            fetch_version()
+        head = git("ls-remote", url, "HEAD", attempts=NETWORK_ATTEMPTS)
+        init("sha256" if len(head.split("\t")[0]) == 64 else "sha1")
+        fetch_version()
         commit = git("rev-parse", "FETCH_HEAD").strip()
         # ls-tree reads the fetched trees locally; only the blobs wanted below reach the network.
         listing = git("ls-tree", "-r", "-z", "FETCH_HEAD").split("\0")[:-1]
